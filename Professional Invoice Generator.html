@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Professional Invoice Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #f4f6f8;
+    display: flex;
+    justify-content: center;
+    padding: 30px 0;
+  }
+  .container {
+    background: #fff;
+    padding: 30px 40px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    max-width: 750px;
+    width: 100%;
+  }
+  h2 {
+    text-align: center;
+    color: #2c3e50;
+    margin-bottom: 25px;
+  }
+  label {
+    display: block;
+    margin-top: 15px;
+    font-weight: bold;
+    color: #34495e;
+  }
+  input, textarea {
+    width: 100%;
+    padding: 12px 15px;
+    margin-top: 5px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+    box-sizing: border-box;
+  }
+  textarea { resize: vertical; }
+  button {
+    margin-top: 25px;
+    width: 100%;
+    background-color: #2980b9;
+    color: #fff;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  button:hover { background-color: #3498db; }
+  small { color: #555; }
+</style>
+</head>
+<body>
+<div class="container">
+<h2>Professional Invoice Generator</h2>
+<form id="invoiceForm">
+  <label>Company Name:</label>
+  <input type="text" id="company" placeholder="Enter your company name" required>
+
+  <label>Company Address:</label>
+  <input type="text" id="address" placeholder="Enter your company address" required>
+
+  <label>Customer Details:</label>
+  <input type="text" id="customer" placeholder="Enter customer details" required>
+
+  <label>Items (Description, Quantity, Unit Price each line):</label>
+  <textarea id="items" rows="8" placeholder="Example: Website Design,2,150" required></textarea>
+  <small>Format: Description,Quantity,Unit Price</small>
+
+  <label>Payment Terms:</label>
+  <textarea id="terms" rows="3" placeholder="Payment terms" required></textarea>
+
+  <button type="submit">Generate PDF</button>
+</form>
+</div>
+
+<script>
+document.getElementById("invoiceForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+
+  const company = document.getElementById("company").value;
+  const address = document.getElementById("address").value;
+  const customer = document.getElementById("customer").value;
+  const itemsText = document.getElementById("items").value.trim();
+  const terms = document.getElementById("terms").value;
+
+  // Header
+  doc.setFillColor(41,128,185); // Blue header
+  doc.rect(0, 0, 210, 20, "F");
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(18);
+  doc.text("INVOICE", 105, 14, {align: "center"});
+
+  doc.setFontSize(12);
+  doc.setTextColor(0,0,0);
+  doc.text(`Company: ${company}`, 20, 30);
+  doc.text(`Address: ${address}`, 20, 37);
+  doc.text(`Customer: ${customer}`, 20, 44);
+
+  // Table header
+  let y = 60;
+  doc.setFillColor(52,152,219);
+  doc.setTextColor(255,255,255);
+  doc.rect(20, y-5, 170, 8, "F");
+  doc.text("Description", 22, y);
+  doc.text("Qty", 102, y);
+  doc.text("Unit Price", 132, y);
+  doc.text("Total", 172, y);
+  y += 5;
+
+  // Table content
+  doc.setFontSize(12);
+  doc.setTextColor(0,0,0);
+  let grandTotal = 0;
+  itemsText.split("\n").forEach((line,i)=>{
+    if(line.trim()!==""){
+      const parts = line.split(",");
+      if(parts.length===3){
+        const desc = parts[0].trim();
+        const qty = parseFloat(parts[1].trim());
+        const price = parseFloat(parts[2].trim());
+        const total = qty*price;
+        grandTotal += total;
+        // alternate row color
+        if(i%2===0){ doc.setFillColor(230, 240, 250); doc.rect(20, y-3, 170, 7, "F"); }
+        doc.text(desc, 22, y);
+        doc.text(qty.toString(), 102, y, {align:"right"});
+        doc.text(`$${price.toFixed(2)}`, 132, y, {align:"right"});
+        doc.text(`$${total.toFixed(2)}`, 172, y, {align:"right"});
+        y += 7;
+      }
+    }
+  });
+
+  // Grand Total
+  y += 5;
+  doc.setFont("Arial","bold");
+  doc.text("Grand Total:", 132, y, {align:"right"});
+  doc.text(`$${grandTotal.toFixed(2)}`, 172, y, {align:"right"});
+
+  // Payment terms
+  y += 10;
+  doc.setFont("Arial","normal");
+  doc.text("Payment Terms:", 20, y);
+  doc.text(terms, 20, y+7);
+
+  // Save PDF
+  doc.save("Invoice.pdf");
+});
+</script>
+</body>
+</html>

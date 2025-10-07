@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory Management</title>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f4f7f6;
+        padding: 20px;
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        color: #007acc;
+        margin-bottom: 20px;
+    }
+    .container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input, button {
+        padding: 8px;
+        margin: 5px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    button {
+        background-color: #007acc;
+        color: white;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #005f99;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    table, th, td {
+        border: 1px solid #ccc;
+    }
+    th, td {
+        padding: 10px;
+        text-align: center;
+    }
+    .search-input {
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 10px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Inventory Management</h1>
+<div class="container">
+
+    <h3>Add / Update Stock</h3>
+    <input type="text" id="itemName" placeholder="Item Name">
+    <input type="number" id="itemQty" placeholder="Quantity">
+    <button onclick="addOrUpdateItem()">Add / Update</button>
+
+    <h3>Search Item</h3>
+    <input type="text" id="searchInput" class="search-input" placeholder="Search by name..." onkeyup="renderTable()">
+
+    <h3>Inventory Stock</h3>
+    <table id="inventoryTable">
+        <thead>
+            <tr>
+                <th>Item Name</th>
+                <th>Quantity</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            <!-- Data will appear here -->
+        </tbody>
+    </table>
+
+    <h3>Reports</h3>
+    <p>Total Items: <span id="totalItems">0</span></p>
+    <p>Total Quantity: <span id="totalQty">0</span></p>
+
+</div>
+
+<script>
+let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+
+function addOrUpdateItem() {
+    const name = document.getElementById('itemName').value.trim();
+    const qty = parseInt(document.getElementById('itemQty').value);
+    if (!name || isNaN(qty)) {
+        alert('Please enter valid name and quantity');
+        return;
+    }
+
+    const index = inventory.findIndex(item => item.name.toLowerCase() === name.toLowerCase());
+    if (index >= 0) {
+        inventory[index].qty += qty; // Stock In
+    } else {
+        inventory.push({name: name, qty: qty});
+    }
+
+    localStorage.setItem('inventory', JSON.stringify(inventory));
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '';
+    renderTable();
+}
+
+function removeItem(index) {
+    if(confirm('Are you sure you want to remove this item?')) {
+        inventory.splice(index, 1);
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        renderTable();
+    }
+}
+
+function renderTable() {
+    const tbody = document.querySelector('#inventoryTable tbody');
+    tbody.innerHTML = '';
+    const searchText = document.getElementById('searchInput').value.toLowerCase();
+
+    let totalQty = 0;
+    let totalItems = 0;
+
+    inventory.forEach((item, index) => {
+        if(item.name.toLowerCase().includes(searchText)) {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.qty}</td>
+                <td>
+                    <button onclick="removeItem(${index})">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(tr);
+            totalQty += item.qty;
+            totalItems++;
+        }
+    });
+
+    document.getElementById('totalItems').textContent = totalItems;
+    document.getElementById('totalQty').textContent = totalQty;
+}
+
+// Initial render
+renderTable();
+</script>
+
+</body>
+</html>

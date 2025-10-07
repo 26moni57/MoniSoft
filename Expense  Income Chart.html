@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Expense Tracker / Budget Planner</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    body {
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: #f4f7f6;
+        padding: 20px;
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        color: #007acc;
+        margin-bottom: 20px;
+    }
+    .container {
+        max-width: 900px;
+        margin: 0 auto;
+        background: #fff;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+        padding: 8px;
+        margin: 5px;
+        border-radius: 5px;
+        border: 1px solid #ccc;
+    }
+    button {
+        background-color: #007acc;
+        color: white;
+        cursor: pointer;
+    }
+    button:hover {
+        background-color: #005f99;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 15px;
+    }
+    table, th, td {
+        border: 1px solid #ccc;
+    }
+    th, td {
+        padding: 10px;
+        text-align: center;
+    }
+    .summary {
+        margin-top: 20px;
+    }
+</style>
+</head>
+<body>
+
+<h1>Expense Tracker / Budget Planner</h1>
+<div class="container">
+
+    <h3>Add Transaction</h3>
+    <input type="text" id="desc" placeholder="Description">
+    <input type="number" id="amount" placeholder="Amount">
+    <select id="type">
+        <option value="income">Income</option>
+        <option value="expense">Expense</option>
+    </select>
+    <button onclick="addTransaction()">Add</button>
+
+    <h3>Transactions</h3>
+    <table id="transTable">
+        <thead>
+            <tr>
+                <th>Description</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <div class="summary">
+        <p>Total Income: <span id="totalIncome">0</span></p>
+        <p>Total Expense: <span id="totalExpense">0</span></p>
+        <p>Balance: <span id="balance">0</span></p>
+    </div>
+
+    <h3>Expense / Income Chart</h3>
+    <canvas id="chart" height="200"></canvas>
+
+</div>
+
+<script>
+let transactions = JSON.parse(localStorage.getItem('transactions')) || [];
+
+function addTransaction() {
+    const desc = document.getElementById('desc').value.trim();
+    const amount = parseFloat(document.getElementById('amount').value);
+    const type = document.getElementById('type').value;
+
+    if(!desc || isNaN(amount)) {
+        alert('Please enter valid description and amount');
+        return;
+    }
+
+    transactions.push({desc, amount, type});
+    localStorage.setItem('transactions', JSON.stringify(transactions));
+
+    document.getElementById('desc').value = '';
+    document.getElementById('amount').value = '';
+
+    renderTransactions();
+    updateChart();
+}
+
+function deleteTransaction(index) {
+    if(confirm('Are you sure?')) {
+        transactions.splice(index, 1);
+        localStorage.setItem('transactions', JSON.stringify(transactions));
+        renderTransactions();
+        updateChart();
+    }
+}
+
+function renderTransactions() {
+    const tbody = document.querySelector('#transTable tbody');
+    tbody.innerHTML = '';
+
+    let totalIncome = 0, totalExpense = 0;
+
+    transactions.forEach((t,index) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${t.desc}</td>
+            <td>${t.type}</td>
+            <td>${t.amount}</td>
+            <td><button onclick="deleteTransaction(${index})">Delete</button></td>
+        `;
+        tbody.appendChild(tr);
+
+        if(t.type === 'income') totalIncome += t.amount;
+        else totalExpense += t.amount;
+    });
+
+    document.getElementById('totalIncome').textContent = totalIncome;
+    document.getElementById('totalExpense').textContent = totalExpense;
+    document.getElementById('balance').textContent = (totalIncome - totalExpense).toFixed(2);
+}
+
+// Chart.js setup
+let ctx = document.getElementById('chart').getContext('2d');
+let chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: ['Income', 'Expense'],
+        datasets: [{
+            label: 'Amount',
+            data: [0,0],
+            backgroundColor: ['#28a745','#dc3545']
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } }
+    }
+});
+
+function updateChart() {
+    let income = transactions.filter(t=>t.type==='income').reduce((a,b)=>a+b.amount,0);
+    let expense = transactions.filter(t=>t.type==='expense').reduce((a,b)=>a+b.amount,0);
+
+    chart.data.datasets[0].data = [income, expense];
+    chart.update();
+}
+
+// Initial render
+renderTransactions();
+updateChart();
+</script>
+
+</body>
+</html>

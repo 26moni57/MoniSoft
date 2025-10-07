@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business / Shop / Finance Tools</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f4f7f6;
+    padding: 20px;
+    color: #333;
+}
+h1 { text-align: center; color: #007acc; margin-bottom: 20px; }
+.container { max-width: 1200px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+.tabs { display: flex; margin-bottom: 10px; }
+.tab { flex:1; padding: 10px; text-align:center; cursor:pointer; background:#007acc; color:#fff; margin-right:2px; border-radius:5px 5px 0 0; }
+.tab.active { background:#005f99; }
+.section { display:none; }
+.section.active { display:block; margin-top:10px; }
+input, textarea, select, button { padding:6px; margin:5px; border-radius:5px; border:1px solid #ccc; }
+button { background:#007acc; color:white; cursor:pointer; }
+button:hover { background:#005f99; }
+table { width:100%; border-collapse: collapse; margin-top:10px; }
+table, th, td { border:1px solid #ccc; }
+th, td { padding:8px; text-align:center; }
+.summary { font-weight:bold; margin-top:10px; }
+</style>
+</head>
+<body>
+
+<h1>Business / Shop / Finance Tools</h1>
+<div class="container">
+
+    <!-- Tabs -->
+    <div class="tabs">
+        <div class="tab active" onclick="showTab('invoice')">Invoice</div>
+        <div class="tab" onclick="showTab('expense')">Expense Tracker</div>
+        <div class="tab" onclick="showTab('inventory')">Inventory</div>
+        <div class="tab" onclick="showTab('crm')">CRM</div>
+    </div>
+
+    <!-- 1. Invoice / Billing System -->
+    <div class="section active" id="invoice">
+        <h3>Create Invoice</h3>
+        <input type="text" id="invCustomer" placeholder="Customer Name">
+        <input type="text" id="invItem" placeholder="Item">
+        <input type="number" id="invQty" placeholder="Quantity">
+        <input type="number" id="invPrice" placeholder="Price">
+        <button onclick="addInvoice()">Add</button>
+
+        <table id="invoiceTable">
+            <thead>
+                <tr><th>Customer</th><th>Item</th><th>Qty</th><th>Price</th><th>Total</th><th>Actions</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+        <div class="summary">Total Invoices: <span id="invCount">0</span> | Total Amount: <span id="invTotal">0</span></div>
+    </div>
+
+    <!-- 2. Expense Tracker / Budget Planner -->
+    <div class="section" id="expense">
+        <h3>Add Transaction</h3>
+        <input type="text" id="expDesc" placeholder="Description">
+        <input type="number" id="expAmount" placeholder="Amount">
+        <select id="expType"><option value="income">Income</option><option value="expense">Expense</option></select>
+        <button onclick="addExpense()">Add</button>
+
+        <table id="expTable">
+            <thead><tr><th>Description</th><th>Type</th><th>Amount</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <div class="summary">
+            Income: <span id="totalIncome">0</span> | Expense: <span id="totalExpense">0</span> | Balance: <span id="balance">0</span>
+        </div>
+        <canvas id="expChart" height="200"></canvas>
+    </div>
+
+    <!-- 3. Inventory Management -->
+    <div class="section" id="inventory">
+        <h3>Add / Update Product</h3>
+        <input type="text" id="prodName" placeholder="Product Name">
+        <input type="number" id="prodQty" placeholder="Quantity">
+        <button onclick="addProduct()">Add / Update</button>
+
+        <table id="prodTable">
+            <thead><tr><th>Product</th><th>Qty</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+        </table>
+        <div class="summary">
+            Total Products: <span id="totalProducts">0</span> | Total Qty: <span id="totalProdQty">0</span>
+        </div>
+    </div>
+
+    <!-- 4. Customer Management System (CRM) -->
+    <div class="section" id="crm">
+        <h3>Add / Edit Customer</h3>
+        <input type="text" id="custName" placeholder="Customer Name">
+        <input type="email" id="custEmail" placeholder="Email">
+        <input type="text" id="custPhone" placeholder="Phone">
+        <textarea id="custNotes" placeholder="Notes"></textarea>
+        <button onclick="addCustomer()">Add / Update</button>
+
+        <table id="custTable">
+            <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Notes</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+// Tab function
+function showTab(id){
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    document.querySelector(`[onclick="showTab('${id}')"]`).classList.add('active');
+    document.getElementById(id).classList.add('active');
+}
+
+/* -------------------- Invoice -------------------- */
+let invoices = JSON.parse(localStorage.getItem('invoices'))||[];
+function addInvoice(){
+    const c=document.getElementById('invCustomer').value.trim();
+    const i=document.getElementById('invItem').value.trim();
+    const q=parseInt(document.getElementById('invQty').value);
+    const p=parseFloat(document.getElementById('invPrice').value);
+    if(!c||!i||isNaN(q)||isNaN(p)){alert('Enter valid data'); return;}
+    invoices.push({c,i,q,p});
+    localStorage.setItem('invoices',JSON.stringify(invoices));
+    document.getElementById('invCustomer').value=''; document.getElementById('invItem').value='';
+    document.getElementById('invQty').value=''; document.getElementById('invPrice').value='';
+    renderInvoice();
+}
+function deleteInvoice(idx){ invoices.splice(idx,1); localStorage.setItem('invoices',JSON.stringify(invoices)); renderInvoice();}
+function renderInvoice(){
+    const tbody=document.querySelector('#invoiceTable tbody'); tbody.innerHTML='';
+    let total=0;
+    invoices.forEach((inv,idx)=>{
+        const tr=document.createElement('tr');
+        const t=inv.q*inv.p; total+=t;
+        tr.innerHTML=`<td>${inv.c}</td><td>${inv.i}</td><td>${inv.q}</td><td>${inv.p}</td><td>${t}</td><td><button onclick="deleteInvoice(${idx})">Delete</button></td>`;
+        tbody.appendChild(tr);
+    });
+    document.getElementById('invCount').textContent=invoices.length;
+    document.getElementById('invTotal').textContent=total.toFixed(2);
+}
+renderInvoice();
+
+/* -------------------- Expense -------------------- */
+let expenses = JSON.parse(localStorage.getItem('expenses'))||[];
+function addExpense(){
+    const desc=document.getElementById('expDesc').value.trim();
+    const amount=parseFloat(document.getElementById('expAmount').value);
+    const type=document.getElementById('expType').value;
+    if(!desc||isNaN(amount)){alert('Enter valid data'); return;}
+    expenses.push({desc,amount,type});
+    localStorage.setItem('expenses',JSON.stringify(expenses));
+    document.getElementById('expDesc').value=''; document.getElementById('expAmount').value='';
+    renderExpense(); updateExpChart();
+}
+function deleteExpense(idx){ expenses.splice(idx,1); localStorage.setItem('expenses',JSON.stringify(expenses)); renderExpense(); updateExpChart();}
+function renderExpense(){
+    const tbody=document.querySelector('#expTable tbody'); tbody.innerHTML='';
+    let income=0, expense=0;
+    expenses.forEach((e,idx)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${e.desc}</td><td>${e.type}</td><td>${e.amount}</td><td><button onclick="deleteExpense(${idx})">Delete</button></td>`;
+        tbody.appendChild(tr);
+        if(e.type==='income') income+=e.amount; else expense+=e.amount;
+    });
+    document.getElementById('totalIncome').textContent=income;
+    document.getElementById('totalExpense').textContent=expense;
+    document.getElementById('balance').textContent=(income-expense).toFixed(2);
+}
+// Chart.js setup
+let ctx=document.getElementById('expChart').getContext('2d');
+let expChart=new Chart(ctx,{type:'bar',data:{labels:['Income','Expense'],datasets:[{label:'Amount',data:[0,0],backgroundColor:['#28a745','#dc3545']}]},options:{responsive:true,plugins:{legend:{display:false}}}});
+function updateExpChart(){
+    let inc=expenses.filter(e=>e.type==='income').reduce((a,b)=>a+b.amount,0);
+    let exp=expenses.filter(e=>e.type==='expense').reduce((a,b)=>a+b.amount,0);
+    expChart.data.datasets[0].data=[inc,exp]; expChart.update();
+}
+renderExpense(); updateExpChart();
+
+/* -------------------- Inventory -------------------- */
+let products = JSON.parse(localStorage.getItem('products'))||[];
+function addProduct(){
+    const name=document.getElementById('prodName').value.trim();
+    const qty=parseInt(document.getElementById('prodQty').value);
+    if(!name||isNaN(qty)){alert('Enter valid data'); return;}
+    const idx=products.findIndex(p=>p.name.toLowerCase()===name.toLowerCase());
+    if(idx>=0) products[idx].qty+=qty; else products.push({name,qty});
+    localStorage.setItem('products',JSON.stringify(products));
+    document.getElementById('prodName').value=''; document.getElementById('prodQty').value='';
+    renderProduct();
+}
+function removeProduct(idx){ products.splice(idx,1); localStorage.setItem('products',JSON.stringify(products)); renderProduct();}
+function renderProduct(){
+    const tbody=document.querySelector('#prodTable tbody'); tbody.innerHTML='';
+    let totalQty=0;
+    products.forEach((p,idx)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${p.name}</td><td>${p.qty}</td><td><button onclick="removeProduct(${idx})">Delete</button></td>`;
+        tbody.appendChild(tr); totalQty+=p.qty;
+    });
+    document.getElementById('totalProducts').textContent=products.length;
+    document.getElementById('totalProdQty').textContent=totalQty;
+}
+renderProduct();
+
+/* -------------------- CRM -------------------- */
+let customers = JSON.parse(localStorage.getItem('customers'))||[];
+function addCustomer(){
+    const name=document.getElementById('custName').value.trim();
+    const email=document.getElementById('custEmail').value.trim();
+    const phone=document.getElementById('custPhone').value.trim();
+    const notes=document.getElementById('custNotes').value.trim();
+    if(!name||!email||!phone){alert('Fill Name, Email, Phone'); return;}
+    const idx=customers.findIndex(c=>c.email===email);
+    if(idx>=0) customers[idx]={name,email,phone,notes}; else customers.push({name,email,phone,notes});
+    localStorage.setItem('customers',JSON.stringify(customers));
+    document.getElementById('custName').value=''; document.getElementById('custEmail').value='';
+    document.getElementById('custPhone').value=''; document.getElementById('custNotes').value='';
+    renderCustomer();
+}
+function deleteCustomer(idx){ customers.splice(idx,1); localStorage.setItem('customers',JSON.stringify(customers)); renderCustomer();}
+function renderCustomer(){
+    const tbody=document.querySelector('#custTable tbody'); tbody.innerHTML='';
+    customers.forEach((c,idx)=>{
+        const tr=document.createElement('tr');
+        tr.innerHTML=`<td>${c.name}</td><td>${c.email}</td><td>${c.phone}</td><td>${c.notes}</td><td><button onclick="deleteCustomer(${idx})">Delete</button></td>`;
+        tbody.appendChild(tr);
+    });
+}
+renderCustomer();
+</script>
+
+</body>
+</html>

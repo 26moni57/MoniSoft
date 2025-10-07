@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Education Tools</title>
+<style>
+body{font-family:sans-serif;background:#f4f7f6;margin:0;padding:0;}
+h1{text-align:center;color:#007acc;margin:20px 0;}
+.container{max-width:900px;margin:0 auto;padding:20px;background:#fff;border-radius:10px;box-shadow:0 4px 8px rgba(0,0,0,0.1);}
+.tabs{display:flex;gap:5px;margin-bottom:10px;}
+.tab{padding:10px 20px;background:#007acc;color:white;cursor:pointer;border-radius:5px;}
+.tab.active{background:#005f99;}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+textarea,input,button{width:95%;padding:8px;margin:5px;border-radius:5px;border:1px solid #ccc;}
+button{background:#007acc;color:white;cursor:pointer;width:auto;}
+button:hover{background:#005f99;}
+.card{background:#f1f1f1;padding:15px;margin:10px 0;border-radius:10px;text-align:center;font-size:1.1em;cursor:pointer;}
+#targetText{background:#f1f1f1;padding:10px;border-radius:5px;margin-bottom:10px;}
+#result{margin-top:10px;background:#f1f1f1;padding:10px;border-radius:5px;}
+</style>
+</head>
+<body>
+
+<h1>Education / Learning Tools</h1>
+<div class="container">
+    <div class="tabs">
+        <div class="tab active" onclick="openTab('flashcards')">Flashcards</div>
+        <div class="tab" onclick="openTab('typing')">Typing Tutor</div>
+        <div class="tab" onclick="openTab('math')">Math Solver</div>
+        <div class="tab" onclick="openTab('dictionary')">Dictionary</div>
+    </div>
+
+    <!-- Flashcards -->
+    <div class="tab-content active" id="flashcards">
+        <h3>Flashcards App</h3>
+        <input type="text" id="front" placeholder="Question / Front">
+        <input type="text" id="back" placeholder="Answer / Back">
+        <button onclick="addCard()">Add Flashcard</button>
+        <div id="cardContainer"></div>
+    </div>
+
+    <!-- Typing Tutor -->
+    <div class="tab-content" id="typing">
+        <h3>Typing Tutor</h3>
+        <div id="targetText">Type this text as fast and accurately as you can.</div>
+        <textarea id="typingInput" rows="4" placeholder="Start typing here..."></textarea>
+        <button onclick="checkTyping()">Check</button>
+        <div id="typingResult"></div>
+    </div>
+
+    <!-- Math Solver -->
+    <div class="tab-content" id="math">
+        <h3>Math Solver / Formula Helper</h3>
+        <input type="text" id="expr" placeholder="Enter expression, e.g., 2+3*4">
+        <button onclick="solve()">Solve</button>
+        <div id="mathResult"></div>
+    </div>
+
+    <!-- Dictionary -->
+    <div class="tab-content" id="dictionary">
+        <h3>Offline Dictionary / Thesaurus</h3>
+        <input type="text" id="word" placeholder="Enter word to search">
+        <button onclick="searchWord()">Search</button>
+        <div id="dictResult"></div>
+    </div>
+</div>
+
+<script>
+// Tabs
+function openTab(tabId){
+    document.querySelectorAll('.tab-content').forEach(tc=>tc.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+// --- Flashcards ---
+let cards = JSON.parse(localStorage.getItem('flashcards'))||[];
+function addCard(){
+    const f=document.getElementById('front').value.trim();
+    const b=document.getElementById('back').value.trim();
+    if(!f||!b){alert('Fill both fields'); return;}
+    cards.push({front:f,back:b});
+    localStorage.setItem('flashcards',JSON.stringify(cards));
+    document.getElementById('front').value=''; document.getElementById('back').value='';
+    renderCards();
+}
+function renderCards(){
+    const container=document.getElementById('cardContainer');
+    container.innerHTML='';
+    cards.forEach(c=>{
+        const div=document.createElement('div');
+        div.className='card';
+        div.textContent=c.front;
+        div.onclick=()=>{ div.textContent=div.textContent===c.front?c.back:c.front; }
+        container.appendChild(div);
+    });
+}
+renderCards();
+
+// --- Typing Tutor ---
+function checkTyping(){
+    const target=document.getElementById('targetText').textContent;
+    const input=document.getElementById('typingInput').value;
+    let correct=0;
+    for(let i=0;i<input.length;i++){ if(input[i]===target[i]) correct++; }
+    const accuracy = ((correct/input.length)*100).toFixed(2);
+    document.getElementById('typingResult').innerHTML=`Accuracy: ${accuracy}% <br>Characters typed: ${input.length}`;
+}
+
+// --- Math Solver ---
+function solve(){
+    const expr=document.getElementById('expr').value;
+    try{
+        const ans=eval(expr);
+        document.getElementById('mathResult').textContent=`Result: ${ans}`;
+    }catch(e){
+        document.getElementById('mathResult').textContent='Invalid Expression';
+    }
+}
+
+// --- Dictionary ---
+const dictionary = {
+    "apple":"A fruit that is typically round, red or green, and sweet.",
+    "banana":"A long curved fruit that grows in clusters and has soft pulpy flesh.",
+    "computer":"An electronic device for storing and processing data.",
+    "program":"A set of instructions to perform a task on a computer."
+};
+function searchWord(){
+    const w=document.getElementById('word').value.toLowerCase();
+    const meaning=dictionary[w];
+    document.getElementById('dictResult').textContent = meaning? meaning : 'Word not found';
+}
+</script>
+
+</body>
+</html>

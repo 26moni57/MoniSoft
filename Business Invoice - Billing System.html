@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoice / Billing System</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+h1 { text-align: center; }
+.container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px #ccc; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+table, th, td { border: 1px solid #ccc; }
+th, td { padding: 10px; text-align: center; }
+input[type="text"], input[type="number"] { width: 100%; padding: 5px; }
+button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+#report { margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Invoice / Billing System</h1>
+
+<div>
+<label>Customer Name:</label>
+<input type="text" id="customerName">
+<label>Invoice Number:</label>
+<input type="text" id="invoiceNumber">
+<label>Date:</label>
+<input type="date" id="invoiceDate">
+</div>
+
+<h3>Items</h3>
+<table id="itemsTable">
+<thead>
+<tr>
+<th>Item</th>
+<th>Quantity</th>
+<th>Price</th>
+<th>Total</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+<div>
+<input type="text" id="itemName" placeholder="Item Name">
+<input type="number" id="itemQty" placeholder="Quantity">
+<input type="number" id="itemPrice" placeholder="Price">
+<button onclick="addItem()">Add Item</button>
+</div>
+
+<h3>Total: $<span id="grandTotal">0</span></h3>
+
+<button onclick="generatePDF()">Generate PDF</button>
+<button onclick="saveInvoice()">Save Invoice</button>
+<button onclick="loadInvoices()">Load Invoices</button>
+
+<div id="report"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+let items = [];
+
+function addItem() {
+    const name = document.getElementById('itemName').value;
+    const qty = parseFloat(document.getElementById('itemQty').value);
+    const price = parseFloat(document.getElementById('itemPrice').value);
+    if(!name || qty <=0 || price <=0) return alert('Enter valid item details');
+    const total = qty * price;
+    items.push({name, qty, price, total});
+    renderTable();
+    document.getElementById('itemName').value = '';
+    document.getElementById('itemQty').value = '';
+    document.getElementById('itemPrice').value = '';
+}
+
+function renderTable() {
+    const tbody = document.querySelector('#itemsTable tbody');
+    tbody.innerHTML = '';
+    let grandTotal = 0;
+    items.forEach((item, index) => {
+        grandTotal += item.total;
+        const row = `<tr>
+        <td>${item.name}</td>
+        <td>${item.qty}</td>
+        <td>${item.price}</td>
+        <td>${item.total}</td>
+        <td><button onclick="removeItem(${index})">Delete</button></td>
+        </tr>`;
+        tbody.innerHTML += row;
+    });
+    document.getElementById('grandTotal').innerText = grandTotal.toFixed(2);
+}
+
+function removeItem(index) {
+    items.splice(index,1);
+    renderTable();
+}
+
+function generatePDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+    let y = 10;
+    doc.setFontSize(16);
+    doc.text('Invoice', 105, y, {align: 'center'});
+    y += 10;
+    doc.setFontSize(12);
+    doc.text(`Customer: ${document.getElementById('customerName').value}`, 10, y);
+    y += 6;
+    doc.text(`Invoice No: ${document.getElementById('invoiceNumber').value}`, 10, y);
+    y += 6;
+    doc.text(`Date: ${document.getElementById('invoiceDate').value}`, 10, y);
+    y += 10;
+
+    doc.autoTable({
+        startY: y,
+        head: [['Item', 'Qty', 'Price', 'Total']],
+        body: items.map(i => [i.name, i.qty, i.price, i.total]),
+    });
+    y = doc.lastAutoTable.finalY + 10;
+    doc.text(`Grand Total: $${document.getElementById('grandTotal').innerText}`, 10, y);
+    doc.save('invoice.pdf');
+}
+
+// LocalStorage DB
+function saveInvoice() {
+    const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+    invoices.push({
+        customer: document.getElementById('customerName').value,
+        number: document.getElementById('invoiceNumber').value,
+        date: document.getElementById('invoiceDate').value,
+        items: items,
+        total: document.getElementById('grandTotal').innerText
+    });
+    localStorage.setItem('invoices', JSON.stringify(invoices));
+    alert('Invoice saved!');
+    items = [];
+    renderTable();
+}
+
+function loadInvoices() {
+    const invoices = JSON.parse(localStorage.getItem('invoices') || '[]');
+    const reportDiv = document.getElementById('report');
+    reportDiv.innerHTML = '<h3>Saved Invoices</h3>';
+    if(invoices.length===0) { reportDiv.innerHTML += '<p>No invoices found</p>'; return; }
+    invoices.forEach((inv, index) => {
+        reportDiv.innerHTML += `<div>
+        <strong>${inv.number}</strong> | ${inv.customer} | ${inv.date} | Total: $${inv.total}
+        </div>`;
+    });
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</body>
+</html>

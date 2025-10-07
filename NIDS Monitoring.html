@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced NIDS Monitoring Demo</title>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#f4f4f4; color:#333; }
+header { background:#2c3e50; color:#fff; padding:20px; text-align:center; }
+h1 { margin:0; }
+.container { max-width:1200px; margin:20px auto; padding:20px; background:#fff; border-radius:8px; box-shadow:0 2px 8px rgba(0,0,0,0.1);}
+.controls { text-align:center; margin-bottom:20px; }
+.controls button, .controls select, .controls input { padding:8px 15px; margin:5px; cursor:pointer; }
+table { width:100%; border-collapse: collapse; margin-bottom:20px; }
+th, td { border:1px solid #ccc; padding:8px; text-align:center; }
+th { background:#34495e; color:#fff; }
+.alert { padding:10px; margin-bottom:5px; border-radius:5px; color:#fff; }
+.alert-high { background:#e74c3c; }
+.alert-medium { background:#f39c12; }
+.alert-low { background:#2ecc71; }
+.status { text-align:center; font-weight:bold; margin-bottom:10px; }
+#chartContainer { width:100%; height:300px; margin-bottom:20px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Advanced NIDS Monitoring Demo</h1>
+</header>
+
+<div class="container">
+  <div class="controls">
+    <button onclick="startMonitoring()">Start Monitoring</button>
+    <button onclick="stopMonitoring()">Stop Monitoring</button>
+    <select id="alertFilter" onchange="filterAlerts()">
+      <option value="all">Show All Alerts</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <input type="text" id="searchInput" placeholder="Search IP/Protocol" onkeyup="searchTraffic()">
+    <button onclick="downloadCSV()">Download Log</button>
+  </div>
+
+  <div class="status" id="status">Status: Idle</div>
+
+  <h2>Live Traffic Graph</h2>
+  <canvas id="trafficChart"></canvas>
+
+  <h2>Active Alerts</h2>
+  <div id="alerts"></div>
+
+  <h2>Recent Network Traffic</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>Source IP</th>
+        <th>Destination IP</th>
+        <th>Protocol</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="trafficTable"></tbody>
+  </table>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+let monitoring = false;
+let trafficTable = document.getElementById('trafficTable');
+let alertsDiv = document.getElementById('alerts');
+let statusDiv = document.getElementById('status');
+let alertFilter = document.getElementById('alertFilter');
+let searchInput = document.getElementById('searchInput');
+let trafficData = { labels: [], datasets: [{ label:'Traffic Count', data: [], borderColor:'#1e90ff', backgroundColor:'rgba(30,144,255,0.2)', fill:true }] };
+let chartCtx = document.getElementById('trafficChart').getContext('2d');
+let trafficChart = new Chart(chartCtx, { type:'line', data: trafficData, options:{ responsive:true, scales:{ y:{ beginAtZero:true } } } });
+let logs = [];
+
+function getRandomIP(){ return `${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}`; }
+function getRandomProtocol(){ const protocols=['TCP','UDP','ICMP','HTTP','HTTPS']; return protocols[Math.floor(Math.random()*protocols.length)]; }
+function getRandomAction(){ const actions=['ALLOW','BLOCK','ALERT']; return actions[Math.floor(Math.random()*actions.length)]; }
+function getRandomSeverity(){ const sev=['low','medium','high']; return sev[Math.floor(Math.random()*3)]; }
+
+function addTrafficRow(){
+  const now = new Date().toLocaleTimeString();
+  const src=getRandomIP(), dest=getRandomIP(), proto=getRandomProtocol(), action=getRandomAction();
+  let tr=document.createElement('tr');
+  tr.innerHTML=`<td>${now}</td><td>${src}</td><td>${dest}</td><td>${proto}</td><td>${action}</td>`;
+  trafficTable.prepend(tr);
+  logs.unshift({time:now,src,dest,proto,action});
+  if(logs.length>50) trafficTable.deleteRow(trafficTable.rows.length-1);
+
+  // Add alerts
+  if(action==='ALERT'){
+    let severity=getRandomSeverity();
+    let alertDiv=document.createElement('div');
+    alertDiv.className=`alert alert-${severity}`;
+    alertDiv.dataset.severity=severity;
+    alertDiv.innerText=`ALERT (${severity.toUpperCase()}): ${proto} traffic from ${src} to ${dest}`;
+    alertsDiv.prepend(alertDiv);
+    if(alertsDiv.children.length>20) alertsDiv.removeChild(alertsDiv.lastChild);
+  }
+
+  updateChart();
+  filterAlerts();
+  searchTraffic();
+}
+
+let interval;
+function startMonitoring(){ if(monitoring) return; monitoring=true; statusDiv.innerText='Status: Monitoring...'; interval=setInterval(addTrafficRow,1500); }
+function stopMonitoring(){ monitoring=false; statusDiv.innerText='Status: Stopped'; clearInterval(interval); }
+
+function filterAlerts(){
+  let val=alertFilter.value;
+  Array.from(alertsDiv.children).forEach(a=>{
+    if(val==='all'){ a.style.display='block'; } else { a.style.display=(a.dataset.severity===val)?'block':'none'; }
+  });
+}
+
+function searchTraffic(){
+  let q=searchInput.value.toLowerCase();
+  Array.from(trafficTable.rows).forEach(row=>{
+    let txt=row.innerText.toLowerCase();
+    row.style.display=txt.includes(q)?'':'none';
+  });
+}
+
+function updateChart(){
+  let time=new Date().toLocaleTimeString();
+  trafficData.labels.push(time);
+  trafficData.datasets[0].data.push(Math.floor(Math.random()*10)+1);
+  if(trafficData.labels.length>20){ trafficData.labels.shift(); trafficData.datasets[0].data.shift(); }
+  trafficChart.update();
+}
+
+function downloadCSV(){
+  let csv='Time,Source IP,Destination IP,Protocol,Action\n';
+  logs.forEach(l=>{ csv+=`${l.time},${l.src},${l.dest},${l.proto},${l.action}\n`; });
+  let blob=new Blob([csv],{type:'text/csv'});
+  let url=URL.createObjectURL(blob);
+  let a=document.createElement('a'); a.href=url; a.download='network_log.csv'; a.click(); URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
